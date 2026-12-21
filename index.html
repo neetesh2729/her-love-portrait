@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050408">
+<title>34,000 I Love You's — Till the Letter Became You</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; background:#050408; overflow:hidden; }
+  body { display:grid; place-items:center; color:#fff; font-family:Georgia,"Times New Roman",serif; }
+  #stage {
+    position:relative; width:min(100vw,56.25vh); height:min(100dvh,177.7778vw);
+    aspect-ratio:9/16; background:#050408; overflow:hidden; isolation:isolate;
+  }
+  canvas { width:100%; height:100%; display:block; }
+  .caption { position:absolute; left:6%; right:6%; z-index:2; text-align:center; pointer-events:none;
+    text-shadow:0 2px 16px #000,0 0 26px #000; }
+  #opening { top:11%; font-size:clamp(21px,5.1vw,34px); line-height:1.16; font-style:italic;
+    color:#fff3f6; opacity:0; transition:opacity .35s; }
+  #opening strong { display:block; margin-top:.12em; font-size:1.22em; font-weight:600; }
+  #midline { top:9%; font-size:clamp(17px,4.2vw,28px); font-style:italic; line-height:1.2; opacity:0; color:#ffe9f3; }
+  #ending { bottom:11.3%; font-size:clamp(22px,5.2vw,35px); font-style:italic; color:#fff0f5; opacity:0; }
+  #credit { bottom:7%; font:600 clamp(8px,2vw,12px)/1.2 system-ui,sans-serif; letter-spacing:.22em;
+    color:#ffe7f0cc; opacity:0; }
+  #counter { position:absolute; z-index:2; top:5.2%; left:0; right:0; text-align:center;
+    color:#fff9; font:10px/1.4 ui-monospace,monospace; letter-spacing:.22em; opacity:0; }
+  .controls { position:absolute; z-index:5; top:12px; right:12px; display:flex; gap:8px; opacity:0; transition:opacity .3s; }
+  button { border:1px solid #ffffff55; border-radius:999px; background:#08070bbd; color:#fff;
+    padding:9px 13px; font:12px system-ui,sans-serif; backdrop-filter:blur(8px); cursor:pointer; }
+  button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+  #tapHint { position:absolute; z-index:3; bottom:2.5%; left:0; right:0; text-align:center;
+    color:#ffffff70; font:9px system-ui,sans-serif; letter-spacing:.2em; opacity:0; pointer-events:none; }
+  @media (min-width:700px) { #stage { border:1px solid #29232c; box-shadow:0 24px 100px #000; } }
+  @media (prefers-reduced-motion:reduce) { button { transition:none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="art" aria-label="A colourful portrait formed from 34,000 I love you phrases"></canvas>
+  <div id="counter">34,000 PHRASES · 52 LANGUAGES</div>
+  <div id="opening" class="caption">I wrote “I love you”<strong>34,000 times…</strong></div>
+  <div id="midline" class="caption">every word, a different language.</div>
+  <div id="ending" class="caption">…till the letter became you.</div>
+  <div id="credit" class="caption">MADE WITH CODE · 52 LANGUAGES</div>
+  <div class="controls"><button id="replay" type="button">↻ Replay</button><button id="full" type="button">⛶ Fullscreen</button></div>
+  <div id="tapHint">TAP REPLAY TO WATCH AGAIN</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const W=720, H=1280, COUNT=34000, DURATION=28.5;
+  const canvas=document.getElementById('art');
+  const ctx=canvas.getContext('2d',{alpha:false});
+  canvas.width=W; canvas.height=H;
+  const opening=document.getElementById('opening');
+  const midline=document.getElementById('midline');
+  const ending=document.getElementById('ending');
+  const credit=document.getElementById('credit');
+  const counter=document.getElementById('counter');
+  const controls=document.querySelector('.controls');
+  const tapHint=document.getElementById('tapHint');
+  const replay=document.getElementById('replay');
+  const full=document.getElementById('full');
+
+  // 52 short expressions of love, shown as moving typographic layers.
+  const words = [
+    'I love you','Te amo','Je t’aime','Ich liebe dich','Ti amo','Eu te amo','Ik hou van jou','Jag älskar dig',
+    'Jeg elsker deg','Jeg elsker dig','Rakastan sinua','Ég elska þig','Kocham cię','Miluji tě','Ľúbim ťa','Szeretlek',
+    'Te iubesc','Σε αγαπώ','Seni seviyorum','Я тебя люблю','Я тебе кохаю','Обичам те','Волим те','Volim te',
+    'أحبك','אני אוהב אותך','دوستت دارم','मैं तुमसे प्यार करता हूँ','আমি তোমাকে ভালোবাসি','ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ',
+    'હું તને પ્રેમ કરું છું','मी तुझ्यावर प्रेम करतो','நான் உன்னை காதலிக்கிறேன்','నేను నిన్ను ప్రేమిస్తున్నాను',
+    'ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ','ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു','میں تم سے محبت کرتا ہوں','我爱你','愛してる','사랑해',
+    'ฉันรักคุณ','Anh yêu em','Aku cinta kamu','Saya cintakan awak','Mahal kita','Nakupenda','እወድሃለሁ',
+    'Ngiyakuthanda','Ek is lief vir jou','Tá grá agam duit','Rwy’n dy garu di','Te amo'
+  ];
+  const palette=['#ffe5f0','#f5c9ff','#fff1c6','#ffb8d4','#d8d2ff','#ffc9ab'];
+
+  const photo=new Image();
+  photo.src='photo.jpg';
+  const mosaic=document.createElement('canvas'); mosaic.width=W; mosaic.height=H;
+  const mctx=mosaic.getContext('2d');
+  let ready=false, start=performance.now(), raf=0, endFrame=false;
+
+  // The supplied photo is already upright and framed for a 9:16 portrait.
+  function drawCover(target,img,w,h){
+    const s=Math.max(w/img.width,h/img.height);
+    const sw=w/s, sh=h/s;
+    const sx=(img.width-sw)/2, sy=(img.height-sh)/2;
+    target.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+  }
+
+  function buildMosaic(){
+    const source=document.createElement('canvas'); source.width=W; source.height=H;
+    const sctx=source.getContext('2d',{willReadFrequently:true});
+    drawCover(sctx,photo,W,H);
+    const data=sctx.getImageData(0,0,W,H).data;
+    mctx.fillStyle='#050408'; mctx.fillRect(0,0,W,H);
+    const cols=85, rows=400, cw=W/cols, ch=H/rows;
+    mctx.textBaseline='middle';
+    for(let i=0;i<COUNT;i++){
+      const col=i%cols, row=(i/cols)|0;
+      const x=(col+.05+(row%2)*.08)*cw;
+      const y=(row+.72)*ch;
+      const px=Math.min(W-1,Math.max(0,x|0));
+      const py=Math.min(H-1,Math.max(0,y|0));
+      const p=(py*W+px)*4;
+      let r=data[p], g=data[p+1], b=data[p+2];
+      const lum=(r*.2126+g*.7152+b*.0722)/255;
+      // Lift shadows slightly so the text stays visible while preserving photo colour.
+      const lift=lum<.42?Math.round((.42-lum)*62):0;
+      r=Math.min(255,r+lift); g=Math.min(255,g+lift); b=Math.min(255,b+lift);
+      const alpha=.58+lum*.34;
+      mctx.font=`${4.15+lum*.7}px Georgia,serif`;
+      mctx.fillStyle=`rgba(${r},${g},${b},${alpha})`;
+      mctx.fillText('I love you',x,y);
+    }
+    ready=true;
+  }
+
+  function seeded(n){ const x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+  function drawWordField(t){
+    ctx.fillStyle='#050408'; ctx.fillRect(0,0,W,H);
+    ctx.save();
+    ctx.translate(W/2,H/2); ctx.rotate(-.105);
+    const rowH=90;
+    for(let row=-10;row<11;row++){
+      const offset=((t*95)+(row%2)*150)%620;
+      for(let j=-2;j<4;j++){
+        const idx=Math.abs((row*7+j*11+Math.floor(t*1.5)))%words.length;
+        const word=words[idx];
+        const x=j*275-offset+seeded(row*13+j)*55;
+        const y=row*rowH+Math.sin(t*1.15+row+j)*12;
+        const size=idx%4===0?51:idx%3===0?42:34;
+        ctx.font=`${idx%5===0?'italic ':''}${size}px Georgia,serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillStyle=palette[(idx+row+20)%palette.length];
+        ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=12;
+        ctx.fillText(word,x,y);
+      }
+    }
+    ctx.restore(); ctx.shadowBlur=0;
+    // Small, moving code lines echo the source clip's code-editor moment.
+    ctx.fillStyle='rgba(8,7,13,.82)'; ctx.fillRect(0,H-160,W,160);
+    ctx.font='13px ui-monospace,monospace'; ctx.textAlign='left';
+    const code=[
+      '// I wrote “I love you” 34,000 times… ♡',
+      'const words = loveIn(52);',
+      'camera.zoomOut(from: "I love you");',
+      'words.become(myPhoto).keepColour();'
+    ];
+    code.forEach((line,i)=>{ctx.fillStyle=i===3?'#f0a9cf':'#bcb2d1';ctx.fillText(line,24,H-128+i*31);});
+    ctx.globalAlpha=.18; ctx.fillStyle='#fff';
+    for(let y=0;y<H;y+=6)ctx.fillRect(0,y,W,1);
+    ctx.globalAlpha=1;
+  }
+
+  function drawPortrait(t,progress){
+    ctx.fillStyle='#050408'; ctx.fillRect(0,0,W,H);
+    if(!ready)return;
+    // Reveal in many horizontal strips, with a restrained digital tear.
+    const strips=96;
+    for(let i=0;i<strips;i++){
+      const sy=Math.floor(i*H/strips), sh=Math.ceil(H/strips);
+      const threshold=i/strips*.72;
+      if(progress<threshold)continue;
+      let dx=0;
+      if(t>8.5&&t<19.2){
+        dx=Math.sin(t*20+i*3.2)*(1-progress)*12;
+        if(seeded(i*9+Math.floor(t*24))>.86)dx+=(seeded(i*21+Math.floor(t*40))-.5)*46;
+      } else if(t>19.2&&t<22.5){ dx=Math.sin(t*5+i)*1.2; }
+      ctx.drawImage(mosaic,0,sy,W,sh,dx,sy,W,sh);
+    }
+    // Fine scan lines and colour flicker, keeping the portrait in full colour.
+    ctx.save();
+    ctx.globalAlpha=t>8.5&&t<19.5?.20:.075;
+    ctx.fillStyle='#fff';
+    for(let y=1;y<H;y+=5)ctx.fillRect(0,y,W,.7);
+    ctx.restore();
+    if(t>8.5&&t<19.5){
+      ctx.save(); ctx.globalAlpha=.18;
+      for(let i=0;i<24;i++){
+        const y=seeded(i*5+Math.floor(t*30))*H;
+        const sx=seeded(i*11+Math.floor(t*14))*W*.5;
+        const sw=60+seeded(i*17+Math.floor(t*16))*W*.65;
+        ctx.drawImage(mosaic,sx,y,sw,2,0,y,W,2);
+      }
+      ctx.restore();
+    }
+    // Occasional soft chromatic flare like the reference's colour accents.
+    if(t>19.5){
+      const a=.035+.02*Math.sin(t*2);
+      const grad=ctx.createLinearGradient(0,H*.62,W,H*.9);
+      grad.addColorStop(0,`rgba(255,90,160,${a})`); grad.addColorStop(1,`rgba(255,205,100,${a})`);
+      ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+    }
+  }
+
+  const clamp=(x)=>Math.max(0,Math.min(1,x));
+  const smooth=(a,b,x)=>{const q=clamp((x-a)/(b-a));return q*q*(3-2*q)};
+  function frame(now){
+    const t=((now-start)/1000)%DURATION;
+    ctx.fillStyle='#050408'; ctx.fillRect(0,0,W,H);
+    if(t<3.2){
+      // Opening title over a quiet black frame.
+      if(ready){ctx.globalAlpha=.035;ctx.drawImage(mosaic,0,0);ctx.globalAlpha=1;}
+    } else if(t<8.8){
+      drawWordField(t-3.2);
+    } else if(t<22.8){
+      drawPortrait(t,smooth(8.8,13.2,t));
+    } else {
+      drawPortrait(t,1);
+    }
+
+    opening.style.opacity=t>0.45&&t<4.1?String(smooth(.45,1.2,t)*(1-smooth(3.2,4.1,t))):'0';
+    counter.style.opacity=t>2.2&&t<8.8?'.72':'0';
+    midline.style.opacity=t>5.6&&t<9.5?String(smooth(5.6,6.3,t)*(1-smooth(8.8,9.5,t))):'0';
+    ending.style.opacity=t>21.8?String(smooth(21.8,23.0,t)):'0';
+    credit.style.opacity=t>22.6?String(smooth(22.6,23.5,t)):'0';
+    controls.style.opacity=t>24.2?'.98':'0';
+    tapHint.style.opacity=t>24.2?'.75':'0';
+    raf=requestAnimationFrame(frame);
+  }
+  function restart(){cancelAnimationFrame(raf);start=performance.now();frame(start);}
+  replay.addEventListener('click',restart);
+  full.addEventListener('click',async()=>{
+    try { if(!document.fullscreenElement) await document.getElementById('stage').requestFullscreen(); else await document.exitFullscreen(); }
+    catch(e) { /* Fullscreen may be unavailable in an embedded preview. */ }
+  });
+  photo.onload=()=>{buildMosaic();restart();};
+  photo.onerror=()=>{ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText('Add photo.jpg beside index.html',W/2,H/2);};
+  if(photo.complete&&photo.naturalWidth){buildMosaic();restart();} else {raf=requestAnimationFrame(frame);}
+})();
+</script>
+</div>
+</body>
+</html>
